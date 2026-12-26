@@ -1,6 +1,6 @@
 "use strict";
 
-const API = "https://gestao-agua-semiarido.onrender.com";
+const API = "s://gestao-agua-semiarido.onrender.com";
 const TEMPO_LIMITE_MS = 60000;
 const CHAVE_CONFIG = "ultimaConfiguracao";
 
@@ -14,9 +14,19 @@ const statusResumo = document.getElementById("status-resumo");
 const cartoes = document.getElementById("cartoes");
 
 const formatador = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
+const formatadorMoeda = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+});
+
+const rotulosAlerta = {
+  OK: "OK — estoque tranquilo",
+  ATENCAO: "Atenção — pedir reposição",
+  CRITICO: "Crítico — menos de 1 dia",
+};
+
 let temDados = false;
 
-/** Faz a requisição e devolve o JSON. Lança Error com mensagem pronta para a tela. */
 async function chamarApi(caminho, opcoes = {}) {
   let resposta;
   try {
@@ -28,7 +38,7 @@ async function chamarApi(caminho, opcoes = {}) {
     const falha = new Error(
       erro.name === "TimeoutError"
         ? "O servidor demorou demais para responder. Tente novamente."
-        : "Não foi possível conectar ao servidor. Verifique se ele está ligado em localhost:8080."
+        : "Não foi possível conectar ao servidor."
     );
     falha.conexao = true;
     throw falha;
@@ -45,11 +55,23 @@ async function chamarApi(caminho, opcoes = {}) {
   return dados;
 }
 
-/** Apenas exibe os valores da API: nenhum cálculo é feito aqui. */
 function mostrarDashboard(dados) {
   for (const elemento of document.querySelectorAll("[data-campo]")) {
-    const valor = dados[elemento.dataset.campo];
-    elemento.textContent = typeof valor === "number" ? formatador.format(valor) : "—";
+    const campo = elemento.dataset.campo;
+    const valor = dados[campo];
+
+    if (campo === "gastoMensalGarrafoes" && typeof valor === "number") {
+      elemento.textContent = formatadorMoeda.format(valor);
+    } else if (campo === "alertaReposicaoGarrafao" && typeof valor === "string") {
+      elemento.textContent = rotulosAlerta[valor] ?? valor;
+      elemento.dataset.alerta = valor;
+    } else if (typeof valor === "number") {
+      elemento.textContent = formatador.format(valor);
+    } else if (typeof valor === "string") {
+      elemento.textContent = valor;
+    } else {
+      elemento.textContent = "—";
+    }
   }
   temDados = true;
   cartoes.classList.remove("desatualizado");
@@ -84,7 +106,6 @@ async function carregarDashboard() {
     const dados = await chamarApi("/dashboard");
     mostrarDashboard(dados);
     avisoConexao.hidden = true;
-    // O GET só traz estes dois campos do formulário.
     formulario.elements.pessoas.value = dados.pessoas;
     formulario.elements.garrafoesLacrados.value = dados.garrafoesLacrados;
   } catch (erro) {
@@ -98,12 +119,14 @@ function lerFormulario() {
   const campos = new FormData(formulario);
   const config = {};
   for (const [nome, valor] of campos) {
-    config[nome] = nome === "modoConsumo" ? valor : Number(valor);
+    config[nome] =
+      nome === "modoConsumo"
+        ? valor
+        : Number(String(valor).trim().replace(",", "."));
   }
   return config;
 }
 
-/* A API não tem um GET da configuração, então o navegador lembra o último envio aceito. */
 function lembrarConfiguracao(config) {
   try {
     localStorage.setItem(CHAVE_CONFIG, JSON.stringify(config));

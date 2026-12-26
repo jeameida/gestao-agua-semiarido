@@ -1,95 +1,149 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gestão de Água no Semiárido</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
-</head>
-<body>
-  <header class="topo">
-    <div class="conteudo">
-      <h1>Gestão de Água no Semiárido</h1>
-      <p>Acompanhe a reserva de água da sua casa.</p>
-    </div>
-  </header>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gestão de Água no Semiárido</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="cabecalho">
+        <h1>Gestão de Água no Semiárido</h1>
+        <p id="status-resumo">Carregando dados…</p>
+      </header>
 
-  <main class="conteudo">
-    <div id="aviso-conexao" class="aviso aviso-erro" role="alert" hidden>
-      <p id="texto-conexao"></p>
-      <button type="button" id="botao-tentar" class="botao botao-secundario">Tentar novamente</button>
-    </div>
+      <section id="aviso-conexao" class="aviso aviso-erro" hidden>
+        <p id="texto-conexao"></p>
+        <button id="botao-tentar" type="button">Tentar novamente</button>
+      </section>
 
-    <section aria-labelledby="titulo-resumo">
-      <h2 id="titulo-resumo">Situação atual</h2>
-      <p id="status-resumo" class="nota" role="status">Carregando dados…</p>
+      <section id="cartoes" class="grade-cartoes" aria-label="Resumo do consumo de água">
+        <article class="cartao">
+          <h2>Pessoas na casa</h2>
+          <p><span data-campo="pessoas">—</span></p>
+        </article>
 
-      <dl id="cartoes" class="cartoes">
-        <div class="cartao cartao-destaque">
-          <dt>Autonomia da caixa</dt>
-          <dd><span data-campo="autonomiaCaixaDias">—</span> <small>dias</small></dd>
-        </div>
-        <div class="cartao">
-          <dt>Pessoas</dt>
-          <dd><span data-campo="pessoas">—</span></dd>
-        </div>
-        <div class="cartao">
-          <dt>Volume útil da caixa</dt>
-          <dd><span data-campo="volumeUtilLitros">—</span> <small>L</small></dd>
-        </div>
-        <div class="cartao">
-          <dt>Consumo diário da caixa</dt>
-          <dd><span data-campo="consumoDiarioCaixaLitros">—</span> <small>L/dia</small></dd>
-        </div>
-        <div class="cartao">
-          <dt>Garrafões de 20 L lacrados</dt>
-          <dd><span data-campo="garrafoesLacrados">—</span></dd>
-        </div>
-      </dl>
-    </section>
+        <article class="cartao">
+          <h2>Volume útil da caixa</h2>
+          <p><span data-campo="volumeUtilLitros">—</span> L</p>
+        </article>
 
-    <section class="painel" aria-labelledby="titulo-config">
-      <h2 id="titulo-config">Configuração</h2>
-      <p class="nota">Preencha todos os campos. Os cartões são atualizados depois de salvar.</p>
+        <article class="cartao">
+          <h2>Consumo diário da caixa</h2>
+          <p><span data-campo="consumoDiarioCaixaLitros">—</span> L/dia</p>
+        </article>
 
-      <form id="formulario">
-        <div class="campos">
-          <label>Pessoas
-            <input type="number" name="pessoas" step="1" inputmode="numeric" required>
-          </label>
-          <label>Pets
-            <input type="number" name="pets" step="1" inputmode="numeric" required>
-          </label>
-          <label>Capacidade da caixa (L)
-            <input type="number" name="capacidadeCaixaLitros" step="any" inputmode="decimal" required>
-          </label>
-          <label>Fator de volume útil
-            <input type="number" name="fatorVolumeUtil" step="any" inputmode="decimal" placeholder="Ex.: 0,90" required>
-          </label>
-          <label>Modo de consumo
-            <select name="modoConsumo" required>
-              <option value="">Selecione…</option>
-              <option value="NORMAL">Normal</option>
-              <option value="RODIZIO_MODERADO">Rodízio moderado</option>
-              <option value="RACIONAMENTO_SEVERO">Racionamento severo</option>
+        <article class="cartao">
+          <h2>Autonomia da caixa</h2>
+          <p><span data-campo="autonomiaCaixaDias">—</span> dias</p>
+        </article>
+
+        <article class="cartao">
+          <h2>Garrafões de 20 L lacrados</h2>
+          <p><span data-campo="garrafoesLacrados">—</span></p>
+        </article>
+
+        <article class="cartao">
+          <h2>Consumo potável diário</h2>
+          <p><span data-campo="consumoDiarioPotavelLitros">—</span> L/dia</p>
+        </article>
+
+        <article class="cartao">
+          <h2>Autonomia dos garrafões (20 L)</h2>
+          <p><span data-campo="autonomiaGarrafoesDias">—</span> dias</p>
+        </article>
+
+        <article class="cartao">
+          <h2>Gasto mensal estimado (30 dias)</h2>
+          <p><span data-campo="gastoMensalGarrafoes">—</span></p>
+        </article>
+
+        <article class="cartao">
+          <h2>Alerta de reposição</h2>
+          <p><span data-campo="alertaReposicaoGarrafao">—</span></p>
+        </article>
+      </section>
+
+      <section class="painel-formulario" aria-label="Configuração da residência">
+        <h2>Configuração da residência</h2>
+
+        <form id="formulario">
+          <div class="campo">
+            <label for="pessoas">Pessoas</label>
+            <input id="pessoas" name="pessoas" type="number" min="1" step="1" required />
+          </div>
+
+          <div class="campo">
+            <label for="pets">Pets</label>
+            <input id="pets" name="pets" type="number" min="0" step="1" required />
+          </div>
+
+          <div class="campo">
+            <label for="capacidadeCaixaLitros">Capacidade da caixa (L)</label>
+            <input
+              id="capacidadeCaixaLitros"
+              name="capacidadeCaixaLitros"
+              type="number"
+              min="1"
+              step="any"
+              required
+            />
+          </div>
+
+          <div class="campo">
+            <label for="fatorVolumeUtil">Fator de volume útil (0,01 a 1,00)</label>
+            <input
+              id="fatorVolumeUtil"
+              name="fatorVolumeUtil"
+              type="number"
+              min="0.01"
+              max="1"
+              step="0.01"
+              required
+            />
+          </div>
+
+          <div class="campo">
+            <label for="modoConsumo">Modo de consumo</label>
+            <select id="modoConsumo" name="modoConsumo" required>
+              <option value="NORMAL">Normal (130 L/pessoa/dia)</option>
+              <option value="RODIZIO_MODERADO">Rodízio moderado (50 L/pessoa/dia)</option>
+              <option value="RACIONAMENTO_SEVERO">Racionamento severo (15 L/pessoa/dia)</option>
             </select>
-          </label>
-          <label>Garrafões de 20 L lacrados
-            <input type="number" name="garrafoesLacrados" step="1" inputmode="numeric" required>
-          </label>
-          <label>Preço do garrafão (R$)
-            <input type="number" name="precoGarrafao" step="any" inputmode="decimal" required>
-          </label>
-        </div>
+          </div>
 
-        <p id="mensagem-formulario" class="aviso" role="alert" hidden></p>
+          <div class="campo">
+            <label for="garrafoesLacrados">Garrafões de 20 L lacrados</label>
+            <input
+              id="garrafoesLacrados"
+              name="garrafoesLacrados"
+              type="number"
+              min="0"
+              step="1"
+              required
+            />
+          </div>
 
-        <button type="submit" id="botao-salvar" class="botao">Salvar configuração</button>
-      </form>
-    </section>
-  </main>
+          <div class="campo">
+            <label for="precoGarrafao">Preço do garrafão (R$)</label>
+            <input
+              id="precoGarrafao"
+              name="precoGarrafao"
+              type="number"
+              min="0"
+              step="0.01"
+              required
+            />
+          </div>
 
-  <noscript><p class="conteudo">Ative o JavaScript para usar o painel.</p></noscript>
-</body>
+          <p id="mensagem-formulario" class="aviso" hidden></p>
+
+          <button id="botao-salvar" type="submit">Salvar configuração</button>
+        </form>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
 </html>
