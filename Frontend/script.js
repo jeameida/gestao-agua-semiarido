@@ -1,8 +1,16 @@
 "use strict";
 
-const API = "s://gestao-agua-semiarido.onrender.com";
+const API = "https://gestao-agua-semiarido.onrender.com";
 const TEMPO_LIMITE_MS = 60000;
 const CHAVE_CONFIG = "ultimaConfiguracao";
+/** Depois deste tempo, explica que o servidor pode estar iniciando. */
+const AVISO_DEMORA_MS = 5000;
+
+const ROTULOS_ALERTA = {
+  OK: "Estoque em dia",
+  ATENCAO: "Atenção, planeje a compra",
+  CRITICO: "Crítico, compre agora",
+};
 
 const formulario = document.getElementById("formulario");
 const botaoSalvar = document.getElementById("botao-salvar");
@@ -11,92 +19,111 @@ const avisoConexao = document.getElementById("aviso-conexao");
 const textoConexao = document.getElementById("texto-conexao");
 const mensagem = document.getElementById("mensagem-formulario");
 const statusResumo = document.getElementById("status-resumo");
-const cartoes = document.getElementById("cartoes");
+const resumo = document.getElementById("resumo");
+const alerta = document.getElementById("alerta");
+const textoAlerta = document.getElementById("texto-alerta");
 
-const formatador = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
-const formatadorMoeda = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-});
-
-const rotulosAlerta = {
-  OK: "OK — estoque tranquilo",
-  ATENCAO: "Atenção — pedir reposição",
-  CRITICO: "Crítico — menos de 1 dia",
-};
+const formatoNumero = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
+const formatoMoeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 let temDados = false;
+/** Campos que a pessoa já editou: o GET não os sobrescreve. */
+const camposEditados = new Set();
 
+/** Faz a requisição e devolve o JSON. Lança Error com mensagem pronta para a tela. */
 async function chamarApi(caminho, opcoes = {}) {
+  const demora = setTimeout(() => {
+    statusResumo.textContent = "Aguardando o servidor. Ele pode levar até 1 minuto para iniciar…";
+  }, AVISO_DEMORA_MS);
+
   let resposta;
+  let dados;
   try {
     resposta = await fetch(API + caminho, {
       ...opcoes,
       signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
     });
+    const corpo = await resposta.text();
+    try {
+      dados = JSON.parse(corpo);
+    } catch {
+      dados = null;
+    }
   } catch (erro) {
     const falha = new Error(
       erro.name === "TimeoutError"
-        ? "O servidor demorou demais para responder. Tente novamente."
-        : "Não foi possível conectar ao servidor."
+        ? "O servidor não respondeu em 60 segundos."
+        : "Não foi possível conectar ao servidor. Verifique sua internet."
     );
     falha.conexao = true;
     throw falha;
+  } finally {
+    clearTimeout(demora);
   }
-
-  const dados = await resposta.json().catch(() => null);
 
   if (resposta.status === 400 && dados?.erro) {
     throw new Error(dados.erro);
   }
   if (!resposta.ok || !dados) {
-    throw new Error(`O servidor respondeu de forma inesperada (status ${resposta.status}).`);
+    const falha = new Error(`O servidor respondeu de forma inesperada (status ${resposta.status}).`);
+    falha.conexao = resposta.status >= 500;
+    throw falha;
   }
   return dados;
 }
 
+/** Apenas exibe os valores da API: nenhum cálculo é feito aqui. */
 function mostrarDashboard(dados) {
   for (const elemento of document.querySelectorAll("[data-campo]")) {
-    const campo = elemento.dataset.campo;
-    const valor = dados[campo];
-
-    if (campo === "gastoMensalGarrafoes" && typeof valor === "number") {
-      elemento.textContent = formatadorMoeda.format(valor);
-    } else if (campo === "alertaReposicaoGarrafao" && typeof valor === "string") {
-      elemento.textContent = rotulosAlerta[valor] ?? valor;
-      elemento.dataset.alerta = valor;
-    } else if (typeof valor === "number") {
-      elemento.textContent = formatador.format(valor);
-    } else if (typeof valor === "string") {
-      elemento.textContent = valor;
-    } else {
-      elemento.textContent = "—";
-    }
+    const valor = dados[elemento.dataset.campo];
+    const formato = elemento.dataset.formato === "moeda" ? formatoMoeda : formatoNumero;
+    elemento.textContent = typeof valor === "number" ? formato.format(valor) : "—";
   }
+
+  const nivel = dados.alertaReposicaoGarrafao;
+  if (Object.hasOwn(ROTULOS_ALERTA, nivel)) {
+    alerta.dataset.alerta = nivel;
+    textoAlerta.textContent = ROTULOS_ALERTA[nivel];
+  } else {
+    delete alerta.dataset.alerta;
+    textoAlerta.textContent = "—";
+  }
+
   temDados = true;
-  cartoes.classList.remove("desatualizado");
+  resumo.classList.remove("desatualizado");
+  avisoConexao.hidden = true;
   const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   statusResumo.textContent = `Atualizado às ${hora}.`;
 }
 
-function mostrarMensagem(texto, tipo) {
-  mensagem.textContent = texto;
-  mensagem.className = `aviso aviso-${tipo}`;
-  mensagem.hidden = !texto;
+function mostrarFalha(texto, conexao) {
+  if (conexao) {
+    textoConexao.textContent = texto;
+    avisoConexao.hidden = false;
+  }
+  resumo.classList.toggle("desatualizado", temDados);
+  statusResumo.textContent = temDados
+    ? "Os valores exibidos podem estar desatualizados."
+    : "Dados indisponíveis.";
 }
 
-function mostrarFalhaConexao(texto) {
-  textoConexao.textContent = texto;
-  avisoConexao.hidden = false;
-  cartoes.classList.toggle("desatualizado", temDados);
-  statusResumo.textContent = temDados
-    ? "Os valores abaixo podem estar desatualizados."
-    : "Dados indisponíveis.";
+function mostrarMensagem(texto, tipo) {
+  mensagem.textContent = texto;
+  mensagem.className = `mensagem mensagem-${tipo}`;
+  mensagem.hidden = !texto;
 }
 
 function ocupado(sim) {
   botaoSalvar.disabled = sim;
   botaoTentar.disabled = sim;
+}
+
+/** Escreve um valor no formulário usando vírgula decimal. */
+function preencherCampo(nome, valor) {
+  const campo = formulario.elements.namedItem(nome);
+  if (campo && valor !== undefined && valor !== null) {
+    campo.value = String(valor).replace(".", ",");
+  }
 }
 
 async function carregarDashboard() {
@@ -105,28 +132,28 @@ async function carregarDashboard() {
   try {
     const dados = await chamarApi("/dashboard");
     mostrarDashboard(dados);
-    avisoConexao.hidden = true;
-    formulario.elements.pessoas.value = dados.pessoas;
-    formulario.elements.garrafoesLacrados.value = dados.garrafoesLacrados;
+    // O GET só traz estes dois campos do formulário.
+    for (const nome of ["pessoas", "garrafoesLacrados"]) {
+      if (!camposEditados.has(nome)) preencherCampo(nome, dados[nome]);
+    }
   } catch (erro) {
-    mostrarFalhaConexao(erro.message);
+    mostrarFalha(erro.message, true);
   } finally {
     ocupado(false);
   }
 }
 
 function lerFormulario() {
-  const campos = new FormData(formulario);
   const config = {};
-  for (const [nome, valor] of campos) {
-    config[nome] =
-      nome === "modoConsumo"
-        ? valor
-        : Number(String(valor).trim().replace(",", "."));
+  for (const [nome, valor] of new FormData(formulario)) {
+    config[nome] = nome === "modoConsumo"
+      ? valor
+      : Number(String(valor).trim().replace(",", "."));
   }
   return config;
 }
 
+/* A API não tem um GET da configuração, então o navegador lembra o último envio aceito. */
 function lembrarConfiguracao(config) {
   try {
     localStorage.setItem(CHAVE_CONFIG, JSON.stringify(config));
@@ -139,16 +166,30 @@ function restaurarConfiguracao() {
   try {
     const config = JSON.parse(localStorage.getItem(CHAVE_CONFIG)) ?? {};
     for (const [nome, valor] of Object.entries(config)) {
-      const campo = formulario.elements.namedItem(nome);
-      if (campo) campo.value = valor;
+      preencherCampo(nome, valor);
     }
   } catch {
     // Sem dados salvos ou inválidos: o formulário fica em branco.
   }
 }
 
+/* "1.000" viraria 1 na conversão, então o ponto de milhar é recusado. */
+function validarMilhar(campo) {
+  if (!["capacidadeCaixaLitros", "precoGarrafao"].includes(campo.name)) return;
+  const temMilhar = /^\s*[1-9]\d{0,2}\.\d{3}\s*$/.test(campo.value);
+  campo.setCustomValidity(temMilhar ? "Digite sem ponto de milhar. Exemplo: 1000" : "");
+}
+
+formulario.addEventListener("input", (evento) => {
+  camposEditados.add(evento.target.name);
+  validarMilhar(evento.target);
+  mostrarMensagem("");
+});
+
 formulario.addEventListener("submit", async (evento) => {
   evento.preventDefault();
+  if (botaoSalvar.disabled) return;
+
   const config = lerFormulario();
   mostrarMensagem("");
   ocupado(true);
@@ -161,11 +202,19 @@ formulario.addEventListener("submit", async (evento) => {
       body: JSON.stringify(config),
     });
     mostrarDashboard(dados);
-    avisoConexao.hidden = true;
     lembrarConfiguracao(config);
-    mostrarMensagem("Configuração salva.", "sucesso");
+    camposEditados.clear();
+    mostrarMensagem("Configuração salva. ", "sucesso");
+    const atalho = document.createElement("a");
+    atalho.href = "#resumo";
+    atalho.textContent = "Ver resultado";
+    mensagem.append(atalho);
   } catch (erro) {
-    if (erro.conexao) mostrarFalhaConexao(erro.message);
+    if (erro.conexao) {
+      mostrarFalha(erro.message, true);
+    } else {
+      statusResumo.textContent = "A configuração não foi salva.";
+    }
     mostrarMensagem(erro.message, "erro");
   } finally {
     ocupado(false);
@@ -173,7 +222,6 @@ formulario.addEventListener("submit", async (evento) => {
   }
 });
 
-formulario.addEventListener("input", () => mostrarMensagem(""));
 botaoTentar.addEventListener("click", carregarDashboard);
 
 restaurarConfiguracao();
