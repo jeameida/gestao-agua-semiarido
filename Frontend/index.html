@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestão de Água no Semiárido</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="topo">
+    <div class="conteudo">
+      <h1>Gestão de Água no Semiárido</h1>
+      <p>Acompanhe a reserva de água da sua casa.</p>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <div id="aviso-conexao" class="aviso aviso-erro" role="alert" hidden>
+      <p id="texto-conexao"></p>
+      <button type="button" id="botao-tentar" class="botao botao-secundario">Tentar novamente</button>
+    </div>
+
+    <section aria-labelledby="titulo-resumo">
+      <h2 id="titulo-resumo">Situação atual</h2>
+      <p id="status-resumo" class="nota" role="status">Carregando dados…</p>
+
+      <dl id="cartoes" class="cartoes">
+        <div class="cartao cartao-destaque">
+          <dt>Autonomia da caixa</dt>
+          <dd><span data-campo="autonomiaCaixaDias">—</span> <small>dias</small></dd>
+        </div>
+        <div class="cartao">
+          <dt>Pessoas</dt>
+          <dd><span data-campo="pessoas">—</span></dd>
+        </div>
+        <div class="cartao">
+          <dt>Volume útil da caixa</dt>
+          <dd><span data-campo="volumeUtilLitros">—</span> <small>L</small></dd>
+        </div>
+        <div class="cartao">
+          <dt>Consumo diário da caixa</dt>
+          <dd><span data-campo="consumoDiarioCaixaLitros">—</span> <small>L/dia</small></dd>
+        </div>
+        <div class="cartao">
+          <dt>Garrafões de 20 L lacrados</dt>
+          <dd><span data-campo="garrafoesLacrados">—</span></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="painel" aria-labelledby="titulo-config">
+      <h2 id="titulo-config">Configuração</h2>
+      <p class="nota">Preencha todos os campos. Os cartões são atualizados depois de salvar.</p>
+
+      <form id="formulario">
+        <div class="campos">
+          <label>Pessoas
+            <input type="number" name="pessoas" step="1" inputmode="numeric" required>
+          </label>
+          <label>Pets
+            <input type="number" name="pets" step="1" inputmode="numeric" required>
+          </label>
+          <label>Capacidade da caixa (L)
+            <input type="number" name="capacidadeCaixaLitros" step="any" inputmode="decimal" required>
+          </label>
+          <label>Fator de volume útil
+            <input type="number" name="fatorVolumeUtil" step="any" inputmode="decimal" placeholder="Ex.: 0,90" required>
+          </label>
+          <label>Modo de consumo
+            <select name="modoConsumo" required>
+              <option value="">Selecione…</option>
+              <option value="NORMAL">Normal</option>
+              <option value="RODIZIO_MODERADO">Rodízio moderado</option>
+              <option value="RACIONAMENTO_SEVERO">Racionamento severo</option>
+            </select>
+          </label>
+          <label>Garrafões de 20 L lacrados
+            <input type="number" name="garrafoesLacrados" step="1" inputmode="numeric" required>
+          </label>
+          <label>Preço do garrafão (R$)
+            <input type="number" name="precoGarrafao" step="any" inputmode="decimal" required>
+          </label>
+        </div>
+
+        <p id="mensagem-formulario" class="aviso" role="alert" hidden></p>
+
+        <button type="submit" id="botao-salvar" class="botao">Salvar configuração</button>
+      </form>
+    </section>
+  </main>
+
+  <noscript><p class="conteudo">Ative o JavaScript para usar o painel.</p></noscript>
+</body>
+</html>
