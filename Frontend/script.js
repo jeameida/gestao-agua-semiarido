@@ -1,7 +1,7 @@
 "use strict";
 
-const API = "http://localhost:8080";
-const TEMPO_LIMITE_MS = 10000;
+const API = "https://gestao-agua-semiarido.onrender.com";
+const TEMPO_LIMITE_MS = 60000;
 const CHAVE_CONFIG = "ultimaConfiguracao";
 
 const formulario = document.getElementById("formulario");
